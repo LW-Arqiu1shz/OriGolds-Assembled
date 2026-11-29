@@ -1,0 +1,77 @@
+// 金源工艺 · 合（OriGolds-Assembled）—— Minecraft 1.21.1 / NeoForge
+// 本模组自己只有模组列表双语适配；玩法全部来自 bundled/ 里的三个金源工艺 jar，构建时原样内嵌（jar-in-jar）。
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+// 构建轮次 -rN 只用于本机测试 jar 的文件名（成品\测试版本），不进 git、不上 GitHub：
+// 轮次写在本目录不入库的 round.properties 里（mod_round=N）；没有这个文件时 jar 不带 -rN。
+def roundFile = file('round.properties')
+def roundProps = new Properties()
+if (roundFile.exists()) { roundFile.withInputStream { roundProps.load(it) } }
+def modRound = roundProps.getProperty('mod_round', '').trim()
+version = modRound ? "${mod_version}-r${modRound}" : mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = project.neo_version
+    runs { client { client() }; server { server(); programArgument '--nogui' } }
+    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
+}
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    // 模组列表双语名称/搜索用的客户端 Mixin：NeoForge 运行时自带 Sponge Mixin 与 MixinExtras，这里只需编译期可见。
+    compileOnly 'net.fabricmc:sponge-mixin:0.15.2+mixin.0.8.7'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    def props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                 neo_version: neo_version, loader_version_range: loader_version_range,
+                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+// ---- jar-in-jar ----
+// bundled/ 里放金源工艺、古金极锻、工业时代三个 jar（不入库）。换版本时把旧 jar 换掉再构建即可。
+// metadata.json 从每个 jar 的 neoforge.mods.toml 读 modId 和版本自动生成；
+// 版本范围写成 [该版本,)，玩家另外装了更新的单独 jar 时 NeoForge 会用更新的那个。
+def bundledDir = file('bundled')
+def jarJarOut = layout.buildDirectory.dir('generated/bundledJarJar')
+tasks.register('generateJarJarMetadata') {
+    inputs.dir bundledDir
+    outputs.dir jarJarOut
+    doLast {
+        def jars = (bundledDir.listFiles() ?: []).findAll { it.name.endsWith('.jar') }.sort { it.name }
+        def entries = jars.collect { f ->
+            def zip = new java.util.zip.ZipFile(f)
+            def entry = zip.getEntry('META-INF/neoforge.mods.toml')
+            if (entry == null) { zip.close(); throw new GradleException("${f.name} 里没有 neoforge.mods.toml") }
+            def toml = zip.getInputStream(entry).getText('UTF-8')
+            zip.close()
+            def modId = (toml =~ /(?m)^\s*modId\s*=\s*"([^"]+)"/)[0][1]
+            def ver = (toml =~ /(?m)^\s*version\s*=\s*"([^"]+)"/)[0][1]
+            [identifier: [group: 'cn.arqiuowo', artifact: modId],
+             version: [range: "[${ver},)", artifactVersion: ver],
+             path: "META-INF/jarjar/${f.name}", isObfuscated: false]
+        }
+        def ids = entries.collect { it.identifier.artifact }
+        if (ids.sort() != ['origolds', 'origolds_ar', 'origolds_ia']) {
+            throw new GradleException("bundled/ 里应正好是 origolds、origolds_ar、origolds_ia 各一个，现在是 ${ids}")
+        }
+        def out = jarJarOut.get().file('META-INF/jarjar/metadata.json').asFile
+        out.parentFile.mkdirs()
+        out.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: entries])), 'UTF-8')
+    }
+}
+tasks.named('jar') {
+    dependsOn 'generateJarJarMetadata'
+    from(jarJarOut)
+    from(bundledDir) { include '*.jar'; into 'META-INF/jarjar' }
+}
