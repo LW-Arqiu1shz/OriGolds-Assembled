@@ -1,0 +1,15 @@
+# 更新记录 / Changelog
+
+## 1.0.0
+
+- 加入金源工艺 · 合：以 jar-in-jar 内嵌金源工艺 1.1.4、古金极锻 1.3.2、工业时代 1.1.2，装这一个就够了
+- 加入模组封面
+- 加入模组列表小头像
+- 修复新版模组列表中名称不显示中文的问题（26.1.2）
+
+---
+
+- Added OriGolds-Assembled: bundles OriGolds 1.1.4, Ancient Reforge 1.3.2 and Industrialized Age 1.1.2 via jar-in-jar — this one jar is all you need
+- Added a mod cover
+- Added a mod list icon
+- Fixed the name not showing in Chinese on the new mod list (26.1.2)
