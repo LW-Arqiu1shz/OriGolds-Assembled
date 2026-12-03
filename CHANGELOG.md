@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 1.0.1
+
+- 优化通用模组逻辑，转而使用通用库（阿秋模组核心 Arqiu Core，已内嵌进 jar，无需另装）而非重复代码。
+
+---
+
+- Common features now come from a shared library (Arqiu Core, bundled inside the jar — no separate install needed) instead of duplicated code.
+
 ## 1.0.0
 
 - 加入金源工艺 · 合：以 jar-in-jar 内嵌金源工艺 1.1.4、古金极锻 1.3.2、工业时代 1.1.2，装这一个就够了

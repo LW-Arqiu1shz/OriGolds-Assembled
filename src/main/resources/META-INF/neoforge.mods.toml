@@ -12,9 +12,6 @@ iconFile="icon.png"
 description='''金源工艺、古金极锻、工业时代三合一，装这一个就够了。
 OriGolds, Ancient Reforge and Industrialized Age in one jar.'''
 
-[[mixins]]
-config = "origolds_assembled.mixins.json"
-
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

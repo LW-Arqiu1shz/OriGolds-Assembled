@@ -22,3 +22,6 @@ desktop.ini
 
 # Local build round (-rN), not published
 round.properties
+
+# Local build log
+build.log
